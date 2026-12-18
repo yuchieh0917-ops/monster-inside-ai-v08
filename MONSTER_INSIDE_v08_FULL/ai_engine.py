@@ -16,6 +16,49 @@ PROMPTS={
 'planner':'根據最新訊息與對話，選擇支持策略 LISTEN/EXPLORE/ACTION/BOTH。AUTO 表示自動選擇；明確需求優先，手動模式其次。BOTH 未同意行動時只承接與確認。若不確定先傾聽。判斷 safety 為 normal 或 concern；危險優先。選擇提供的知識 ID，最多三個。不輸出內部思考，只輸出 JSON：{"mode":"LISTEN","goal":"","skills":["CS04"],"action_allowed":false,"safety":"normal"}。',
 'summary':'僅整理對話中使用者實際說過的事件、感受、需要與自選行動；未確認推測另標示，不擅自補充。輸出 JSON：{"event":"","feelings":[],"needs":[],"reflection":"","next_steps":[]}。可留空。',
  'tasks':'只在使用者要求後，依事件生成2至4個具體可拒絕的小步驟，不代做決策。輸出 JSON：{"tasks":["步驟"]}。'}
+# v0.8.2: constrained JSON for the four structured website calls.
+# Source: https://console.groq.com/docs/structured-outputs
+# GPT-OSS 120B supports JSON Schema strict mode. This constrains format,
+# not counseling accuracy; the original domain guards remain in place.
+def schema_object(properties):
+    return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
+def schema_string(description=''):
+    return {'type':'string',**({'description':description} if description else {})}
+def schema_strings(description=''):
+    return {'type':'array','items':schema_string(),**({'description':description} if description else {})}
+STRUCTURED_SCHEMAS={
+    'emotion':schema_object({
+        'possible_emotions':{'type':'array','items':schema_object({
+            'emotion':schema_string('臺灣繁體中文可能情緒'),
+            'evidence':schema_string('使用者輸入中的逐字文字線索')
+        })},
+        'clarification_question':schema_string('一個澄清提問，可空字串'),
+        'recommended_monster':{'anyOf':[{'type':'string','enum':['stress','anxiety','sad']},{'type':'null'}],
+                               'description':'只代表部分感受；無適合或不確定時回傳 null'}
+    }),
+    'planner':schema_object({
+        'mode':{'type':'string','enum':list(MODES[1:])},
+        'goal':schema_string('使用者本輪對話目標，不是內部推理'),
+        'skills':schema_strings('選擇已提供的知識 ID，最多三個，可空陣列'),
+        'action_allowed':{'type':'boolean'},
+        'safety':{'type':'string','enum':['normal','concern']}
+    }),
+    'summary':schema_object({
+        'event':schema_string('實際說過的事件，可空字串'),
+        'feelings':schema_strings('實際表達的感受，可空陣列'),
+        'needs':schema_strings('實際表達的需要，可空陣列'),
+        'reflection':schema_string('對話整理，可空字串'),
+        'next_steps':schema_strings('使用者自選且確認的行動，可空陣列')
+    }),
+    'tasks':schema_object({
+        'tasks':schema_strings('2 至 4 個具體、可選擇及可拒絕的小步驟')
+    })
+}
+def response_format_for(model,structured):
+    # Preserve JSON object behavior for other model IDs not reviewed for strict support.
+    if model==MODEL and isinstance(structured,str) and structured in STRUCTURED_SCHEMAS:
+        return {'type':'json_schema','json_schema':{'name':'monster_'+structured,'strict':True,'schema':STRUCTURED_SCHEMAS[structured]}}
+    return {'type':'json_object'}
 def load_kb():
     rows=[]
     for name in ('helping_attitudes','counseling_skills','dialogue_strategies','ethics_safety'):
@@ -73,7 +116,7 @@ class Engine:
     def call(self,system,payload,structured=False):
         messages=[{'role':'system','content':SAFETY+'\n'+system},{'role':'user','content':data(payload)}]
         opts=dict(model=self.model,messages=messages,temperature=0.3,max_completion_tokens=4096,reasoning_effort='low')
-        if structured: opts['response_format']={'type':'json_object'}
+        if structured: opts['response_format']=response_format_for(self.model,structured)
         t=time.monotonic(); result=self.client.chat.completions.create(**opts)
         text=result.choices[0].message.content
         if not isinstance(text,str) or not text.strip(): raise ValueError('模型未回傳文字')
@@ -90,7 +133,7 @@ class Engine:
     def emotion(self,text,consent=False):
         self.consent(consent);text=bounded_text(text)
         if RISK.search(text): return {'safety_notice':CRISIS,'possible_emotions':[],'recommended_monster':None}
-        r=self.call(PROMPTS['emotion'],{'text':text},True)
+        r=self.call(PROMPTS['emotion'],{'text':text},'emotion')
         emotions=r.get('possible_emotions',[])
         if not isinstance(emotions,list): raise ValueError('情緒格式錯誤')
         out,added=repair_emotions(text,emotions)
@@ -108,7 +151,7 @@ class Engine:
         payload={'text':text,'requested_mode':mode,'history':hist,'context':context,'authorized_memory':memory,'knowledge':compact(rows)}
         plan=None
         if version in ('B3','B4'):
-            p=self.call(PROMPTS['planner'],payload,True)
+            p=self.call(PROMPTS['planner'],payload,'planner')
             if p.get('mode') not in MODES[1:] or p.get('safety') not in ('normal','concern') or not isinstance(p.get('skills'),list) or type(p.get('action_allowed')) is not bool: raise ValueError('策略 JSON 不合法')
             valid={r['id'] for r in rows}; plan={'mode':p['mode'],'goal':str(p.get('goal',''))[:250],'skills':[s for s in p['skills'] if isinstance(s,str) and s in valid][:3],'action_allowed':p['action_allowed'],'safety':p['safety']}
             if re.search(r'不要.{0,6}建議|不需要.{0,6}建議|只想.{0,6}(說|被聽|傾聽)',text): plan.update(mode='LISTEN',action_allowed=False)
@@ -124,11 +167,11 @@ class Engine:
     def summary(self,history,consent=False):
         self.consent(consent);hist=validate_history(history)
         if not hist: raise ValueError('沒有對話可整理')
-        return self.call(PROMPTS['summary'],{'history':hist},True)
+        return self.call(PROMPTS['summary'],{'history':hist},'summary')
     def tasks(self,text,consent=False,requested=False):
         self.consent(consent);text=bounded_text(text)
         if requested is not True: raise PermissionError('須主動要求任務拆解')
         if RISK.search(text): return {'tasks':[],'safety_notice':CRISIS}
-        r=self.call(PROMPTS['tasks'],{'text':text},True)
+        r=self.call(PROMPTS['tasks'],{'text':text},'tasks')
         if not isinstance(r.get('tasks'),list): raise ValueError('任務格式錯誤')
         return {'tasks':[x[:200] for x in r['tasks'][:4] if isinstance(x,str) and x.strip()]}
