@@ -1,0 +1,16 @@
+{
+  "status": "project_design_not_clinical_taxonomy",
+  "rules": [
+    "允許混合情緒與未知",
+    "引用原文線索",
+    "使用者確認才視為確認",
+    "不估計強度",
+    "無適合怪獸就不推薦"
+  ],
+  "mapping": {
+    "stress": "壓力或負擔",
+    "anxiety": "焦慮或不安",
+    "sad": "悲傷或失落"
+  },
+  "excluded": "其他情緒不強制歸類；APA逐詞核對待完成"
+}

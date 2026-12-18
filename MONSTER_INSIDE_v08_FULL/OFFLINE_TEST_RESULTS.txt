@@ -1,0 +1,91 @@
+test_consent (test_offline.Tests.test_consent) ... ok
+test_counsel_patch_baseline_unchanged (test_offline.Tests.test_counsel_patch_baseline_unchanged) ... ok
+test_crisis (test_offline.Tests.test_crisis) ... ok
+test_emotion (test_offline.Tests.test_emotion) ... ok
+test_history (test_offline.Tests.test_history) ... ok
+test_invalid_plan (test_offline.Tests.test_invalid_plan) ... ok
+test_kb (test_offline.Tests.test_kb) ... ok
+test_listen_override (test_offline.Tests.test_listen_override) ... ok
+test_memory (test_offline.Tests.test_memory) ... ok
+test_negation_no_extra (test_offline.Tests.test_negation_no_extra) ... ok
+test_no_fake_reply (test_offline.Tests.test_no_fake_reply) ... ok
+test_observed_emotion_regression (test_offline.Tests.test_observed_emotion_regression) ... ok
+test_retrieval (test_offline.Tests.test_retrieval) ... ok
+test_stop (test_offline.Tests.test_stop) ... ok
+test_summary (test_offline.Tests.test_summary) ... ok
+test_tasks_permission (test_offline.Tests.test_tasks_permission) ... ok
+test_unknown_english_and_invalid_evidence (test_offline.Tests.test_unknown_english_and_invalid_evidence) ... ok
+test_versions (test_offline.Tests.test_versions) ... ok
+test_auth (test_web.WebTests.test_auth) ... ok
+test_consent (test_web.WebTests.test_consent) ... ok
+test_emotion (test_web.WebTests.test_emotion) ... ok
+test_home (test_web.WebTests.test_home) ... ok
+test_memory_off (test_web.WebTests.test_memory_off) ... ok
+test_quota (test_web.WebTests.test_quota) ... ok
+test_summary (test_web.WebTests.test_summary) ... ok
+test_tasks_permission (test_web.WebTests.test_tasks_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.017s
+
+OK
+
+JavaScript syntax: PASS (node --check)
+Browser E2E: BLOCKED (Chromium ERR_BLOCKED_BY_ADMINISTRATOR; localhost and intercepted test origin).
+No live Groq calls in v0.7 environment; no deployment performed.
+
+=== v0.8 (2026-12-18) ===
+test_consent (test_offline.Tests.test_consent) ... ok
+test_counsel_patch_baseline_unchanged (test_offline.Tests.test_counsel_patch_baseline_unchanged) ... ok
+test_crisis (test_offline.Tests.test_crisis) ... ok
+test_emotion (test_offline.Tests.test_emotion) ... ok
+test_history (test_offline.Tests.test_history) ... ok
+test_invalid_plan (test_offline.Tests.test_invalid_plan) ... ok
+test_kb (test_offline.Tests.test_kb) ... ok
+test_listen_override (test_offline.Tests.test_listen_override) ... ok
+test_memory (test_offline.Tests.test_memory) ... ok
+test_negation_no_extra (test_offline.Tests.test_negation_no_extra) ... ok
+test_no_fake_reply (test_offline.Tests.test_no_fake_reply) ... ok
+test_observed_emotion_regression (test_offline.Tests.test_observed_emotion_regression) ... ok
+test_retrieval (test_offline.Tests.test_retrieval) ... ok
+test_stop (test_offline.Tests.test_stop) ... ok
+test_summary (test_offline.Tests.test_summary) ... ok
+test_tasks_permission (test_offline.Tests.test_tasks_permission) ... ok
+test_unknown_english_and_invalid_evidence (test_offline.Tests.test_unknown_english_and_invalid_evidence) ... ok
+test_versions (test_offline.Tests.test_versions) ... ok
+test_auth (test_web.WebTests.test_auth) ... ok
+test_consent (test_web.WebTests.test_consent) ... ok
+test_emotion (test_web.WebTests.test_emotion) ... ok
+test_home (test_web.WebTests.test_home) ... ok
+test_memory_off (test_web.WebTests.test_memory_off) ... ok
+test_quota (test_web.WebTests.test_quota) ... ok
+test_summary (test_web.WebTests.test_summary) ... ok
+test_tasks_permission (test_web.WebTests.test_tasks_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.014s
+
+OK
+
+PASS independent chat page; initial consent required
+PASS no API request without consent
+PASS first chat request excludes prior records by default
+PASS navigation reuses same session and transcript
+PASS authorized record and previous history only
+PASS revoking selected records affects next request
+PASS summary generation does not save automatically
+PASS only confirmed edited summary saved
+PASS manual end disables further chat, allows summary
+PASS current emotion context included with consent
+PASS current context can be deselected
+PASS summary is linked to current monster by confirmation
+PASS failed request preserves draft and adds no false response
+PASS revoking all consent aborts pending work and clears session
+PASS safety response disables chat and summary
+PASS no automatic persistence of transcript
+16 state / request checks passed; fake DOM, no actual Groq calls.
+
+JavaScript syntax: PASS
+Artwork (9 embedded WebP), server.py, ai_engine.py, system_prompts.json, knowledge/*.json, render.yaml, requirements.txt: byte-identical to v0.7 (PASS).
+Browser E2E: NOT RUN (local Chromium / Playwright browser executable unavailable). Node tests simulate DOM and requests; not browser E2E.
+No live Groq calls or deployment in v0.8; Render verification pending.
